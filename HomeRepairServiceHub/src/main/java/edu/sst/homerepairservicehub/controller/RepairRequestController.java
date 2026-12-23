@@ -6,7 +6,11 @@ import edu.sst.homerepairservicehub.dto.RepairRequestReplaceRequest;
 import edu.sst.homerepairservicehub.dto.RepairRequestResponse;
 import edu.sst.homerepairservicehub.service.RepairRequestService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,37 +35,59 @@ public class RepairRequestController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public RepairRequestResponse create(@Valid @RequestBody RepairRequestCreateRequest request) {
+    public RepairRequestResponse create(
+        @Valid @RequestBody RepairRequestCreateRequest request) {
         return service.create(request);
     }
 
     @GetMapping
-    public List<RepairRequestResponse> findAll() {
+    public List<RepairRequestResponse> findAll(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) int size) {
         return service.findAll();
     }
 
     @GetMapping("/{id}")
-    public RepairRequestResponse findById(@PathVariable Long id) {
+    public RepairRequestResponse findById(
+        @PathVariable @Positive Long id) {
         return service.findById(id);
     }
 
     @PutMapping("/{id}")
-    public RepairRequestResponse replace(@PathVariable Long id, @Valid @RequestBody RepairRequestReplaceRequest request) {
+    public RepairRequestResponse replace(
+        @PathVariable @Positive Long id,
+        @Valid @RequestBody RepairRequestReplaceRequest request) {
         return service.replace(id, request);
     }
 
     @PatchMapping("/{id}")
-    public RepairRequestResponse patch(@PathVariable Long id, @Valid @RequestBody RepairRequestPatchRequest request) {
+    public RepairRequestResponse patch(
+        @PathVariable @Positive Long id,
+        @Valid @RequestBody RepairRequestPatchRequest request) {
         return service.patch(id, request);
     }
 
     @GetMapping("/search")
-    public List<RepairRequestResponse> searchByTag(@RequestParam String tag) {
-        return service.searchByTag(tag);
+    public List<RepairRequestResponse> searchByTag(
+            @RequestParam @NotBlank String tag,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) int size) {
+        return service.searchByTag(validateTag(tag));
     }
 
     @GetMapping("/by-owner/{ownerId}")
-    public List<RepairRequestResponse> findByOwnerId(@PathVariable Long ownerId) {
+    public List<RepairRequestResponse> findByOwnerId(
+            @PathVariable @Positive Long ownerId,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) int size) {
         return service.findByOwnerId(ownerId);
+    }
+
+    private String validateTag(String tag) {
+        String trimmedTag = tag.trim();
+        if (trimmedTag.isEmpty() || trimmedTag.length() > 40) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "tag must be between 1 and 40 characters");
+        }
+        return trimmedTag;
     }
 }

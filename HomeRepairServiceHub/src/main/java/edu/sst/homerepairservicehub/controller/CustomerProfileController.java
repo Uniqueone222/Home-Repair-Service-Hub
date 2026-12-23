@@ -6,7 +6,11 @@ import edu.sst.homerepairservicehub.dto.CustomerProfileReplaceRequest;
 import edu.sst.homerepairservicehub.dto.CustomerProfileResponse;
 import edu.sst.homerepairservicehub.service.CustomerProfileService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,27 +40,40 @@ public class CustomerProfileController {
     }
 
     @GetMapping
-    public List<CustomerProfileResponse> findAll() {
+    public List<CustomerProfileResponse> findAll(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) int size) {
         return service.findAll();
     }
 
     @GetMapping("/{id}")
-    public CustomerProfileResponse findById(@PathVariable Long id) {
+    public CustomerProfileResponse findById(@PathVariable @Positive Long id) {
         return service.findById(id);
     }
 
     @PutMapping("/{id}")
-    public CustomerProfileResponse replace(@PathVariable Long id, @Valid @RequestBody CustomerProfileReplaceRequest request) {
+    public CustomerProfileResponse replace(@PathVariable @Positive Long id, @Valid @RequestBody CustomerProfileReplaceRequest request) {
         return service.replace(id, request);
     }
 
     @PatchMapping("/{id}")
-    public CustomerProfileResponse patch(@PathVariable Long id, @Valid @RequestBody CustomerProfilePatchRequest request) {
+    public CustomerProfileResponse patch(@PathVariable @Positive Long id, @Valid @RequestBody CustomerProfilePatchRequest request) {
         return service.patch(id, request);
     }
 
     @GetMapping("/search")
-    public List<CustomerProfileResponse> searchByTag(@RequestParam String tag) {
-        return service.searchByTag(tag);
+    public List<CustomerProfileResponse> searchByTag(
+            @RequestParam @NotBlank String tag,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) int size) {
+        return service.searchByTag(validateTag(tag));
+    }
+
+    private String validateTag(String tag) {
+        String trimmedTag = tag.trim();
+        if (trimmedTag.isEmpty() || trimmedTag.length() > 40) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "tag must be between 1 and 40 characters");
+        }
+        return trimmedTag;
     }
 }

@@ -59,6 +59,28 @@ From the project directory:
 
 The API will be available at `http://localhost:8080`.
 
+## Validation and Errors
+
+Invalid request bodies, malformed JSON, invalid path or query parameter values, and missing required request parameters return HTTP `400 Bad Request`. Validation runs before a create or update is applied.
+
+### Request fields
+
+- Customer profile `name` and repair request `title` are required, nonblank, and 2–100 characters after trimming.
+- `email` is required, must be a valid email address, and may contain at most 254 characters.
+- Profile `description` and repair request `description` are required, nonblank, and 5–1000 characters after trimming.
+- `tags` is a required array containing at most 10 tags. Each tag must be nonblank and 1–40 characters after trimming. An empty array is valid and clears tags during PATCH.
+- Listing `ownerId` is required for create and replace requests and must be a positive integer.
+
+Create and replace requests must include all editable fields. PATCH requests validate only supplied fields: omitted fields stay unchanged, explicit `null` values are rejected, and an empty object is a valid no-op.
+
+### Path and query parameters
+
+- Resource IDs and listing owner IDs must be positive integers.
+- Search `tag` is required, trimmed before searching, and must be 1–40 characters.
+- `page` defaults to `0` and must be nonnegative. `size` defaults to `10` and must be positive. These values are validated but do not currently paginate the list results.
+
+An unknown resource or a syntactically valid owner ID that does not exist returns HTTP `404 Not Found`. A duplicate profile email returns HTTP `409 Conflict`. Searches with no matches return an empty array.
+
 ## API Overview
 
 ### Customer Profiles
